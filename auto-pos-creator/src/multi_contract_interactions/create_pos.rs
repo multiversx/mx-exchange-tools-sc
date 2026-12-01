@@ -5,13 +5,8 @@ use common_structs::PaymentsVec;
 
 use crate::{
     common::payments_wrapper::PaymentsWrapper,
-    external_sc_interactions::{
-        pair_actions::{PairAddLiqArgs, PairTokenPayments},
-        router_actions::SwapOperationType,
-    },
+    external_sc_interactions::{pair_actions::PairAddLiqArgs, router_actions::SwapOperationType},
 };
-
-pub type DoubleSwapResult<M> = PairTokenPayments<M>;
 
 pub struct CreateFarmPosArgs<M: ManagedTypeApi> {
     pub caller: ManagedAddress<M>,
@@ -88,14 +83,7 @@ pub trait CreatePosModule:
             &first_payment.amount / 2u64,
         );
         first_payment.amount -= &swap_input_payment.amount;
-        let second_payment =
-            self.call_pair_swap(pair_address.clone(), swap_input_payment, other_token_id);
-
-        self.check_router_pair(
-            pair_address,
-            first_payment.token_identifier.clone(),
-            second_payment.token_identifier.clone(),
-        );
+        let second_payment = self.call_pair_swap(pair_address, swap_input_payment, other_token_id);
 
         // Reverse tokens if needed
         if first_payment.token_identifier == pair_config.second_token_id {

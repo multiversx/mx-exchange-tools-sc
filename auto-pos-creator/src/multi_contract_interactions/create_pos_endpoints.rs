@@ -14,6 +14,7 @@ pub trait CreatePosEndpointsModule:
     utils::UtilsModule
     + read_external_storage::ReadExternalStorageModule
     + crate::configs::pairs_config::PairsConfigModule
+    + crate::configs::whitelists::WhitelistsModule
     + crate::external_sc_interactions::pair_actions::PairActionsModule
     + crate::external_sc_interactions::router_actions::RouterActionsModule
     + crate::external_sc_interactions::farm_actions::FarmActionsModule
@@ -34,7 +35,7 @@ pub trait CreatePosEndpointsModule:
         let caller = self.blockchain().get_caller();
         let payment = self.call_value().egld_or_single_esdt();
 
-        self.require_sc_address(&pair_address);
+        self.require_router_pair(&pair_address);
 
         let mut first_token_payment = self.process_payment(payment, swap_operations);
         let second_token_payment =
@@ -44,32 +45,6 @@ pub trait CreatePosEndpointsModule:
             pair_address,
             first_tokens: first_token_payment,
             second_tokens: second_token_payment,
-            first_token_min_amount_out: add_liq_first_token_min_amount_out,
-            second_token_min_amount_out: add_liq_second_token_min_amount_out,
-        };
-        let (new_lp_tokens, mut output_payments) = self.create_lp_pos(args);
-        output_payments.push(new_lp_tokens);
-
-        output_payments.send_and_return(&caller)
-    }
-
-    #[payable("*")]
-    #[endpoint(createLpPosFromTwoTokens)]
-    fn create_lp_pos_from_two_tokens(
-        &self,
-        pair_address: ManagedAddress,
-        add_liq_first_token_min_amount_out: BigUint,
-        add_liq_second_token_min_amount_out: BigUint,
-    ) -> PaymentsVec<Self::Api> {
-        let caller = self.blockchain().get_caller();
-        self.require_sc_address(&pair_address);
-
-        let [first_token_payment, second_token_payment] = self.call_value().multi_esdt();
-
-        let args = PairAddLiqArgs {
-            pair_address,
-            first_tokens: first_token_payment.clone(),
-            second_tokens: second_token_payment.clone(),
             first_token_min_amount_out: add_liq_first_token_min_amount_out,
             second_token_min_amount_out: add_liq_second_token_min_amount_out,
         };
@@ -91,10 +66,7 @@ pub trait CreatePosEndpointsModule:
         let caller = self.blockchain().get_caller();
         let (first_payment, additional_payments) = self.split_first_payment();
 
-        let pair_address = self
-            .get_farm_pair_contract_address_mapper(farm_address.clone())
-            .get();
-        self.require_sc_address(&pair_address);
+        let pair_address = self.get_farm_pair_address(&farm_address);
 
         let mut first_token_payment = self.process_payment(first_payment, swap_operations);
         let second_token_payment =
@@ -125,11 +97,7 @@ pub trait CreatePosEndpointsModule:
         add_liq_second_token_min_amount_out: BigUint,
     ) -> PaymentsVec<Self::Api> {
         let caller = self.blockchain().get_caller();
-
-        let pair_address = self
-            .get_farm_pair_contract_address_mapper(farm_address.clone())
-            .get();
-        self.require_sc_address(&pair_address);
+        let pair_address = self.get_farm_pair_address(&farm_address);
 
         let (first_token_payment, second_token_payment, additional_payments) =
             self.split_first_two_payments();
@@ -162,13 +130,8 @@ pub trait CreatePosEndpointsModule:
         let caller = self.blockchain().get_caller();
         let (first_payment, additional_payments) = self.split_first_payment();
 
-        let farm_address = self
-            .get_lp_farm_address_mapper(metastaking_address.clone())
-            .get();
-        let pair_address = self
-            .get_farm_pair_contract_address_mapper(farm_address.clone())
-            .get();
-        self.require_sc_address(&pair_address);
+        let (farm_address, pair_address) =
+            self.get_metastaking_farm_and_pair_address(&metastaking_address);
 
         let mut first_token_payment = self.process_payment(first_payment, swap_operations);
         let second_token_payment =
@@ -200,14 +163,8 @@ pub trait CreatePosEndpointsModule:
         add_liq_second_token_min_amount_out: BigUint,
     ) -> PaymentsVec<Self::Api> {
         let caller = self.blockchain().get_caller();
-
-        let farm_address = self
-            .get_lp_farm_address_mapper(metastaking_address.clone())
-            .get();
-        let pair_address = self
-            .get_farm_pair_contract_address_mapper(farm_address.clone())
-            .get();
-        self.require_sc_address(&pair_address);
+        let (farm_address, pair_address) =
+            self.get_metastaking_farm_and_pair_address(&metastaking_address);
 
         let (first_token_payment, second_token_payment, additional_payments) =
             self.split_first_two_payments();
@@ -239,16 +196,10 @@ pub trait CreatePosEndpointsModule:
     ) -> PaymentsVec<Self::Api> {
         let caller = self.blockchain().get_caller();
 
+        self.require_whitelisted_farm_staking(&farm_staking_address);
         let (first_payment, additional_payments) = self.split_first_payment();
 
         let token_payment = self.process_payment(first_payment, swap_operations);
-        let farming_token_id = self.get_farm_staking_farming_token_id(farm_staking_address.clone());
-
-        require!(
-            token_payment.token_identifier == farming_token_id,
-            "Invalid swap output token identifier"
-        );
-
         let mut token_payments = PaymentsVec::from_single_item(token_payment);
         token_payments.append_vec(additional_payments);
 
@@ -263,5 +214,38 @@ pub trait CreatePosEndpointsModule:
         output_payments.push(new_farm_token);
 
         output_payments.send_and_return(&caller)
+    }
+
+    fn require_router_pair(&self, pair_address: &ManagedAddress) {
+        self.require_sc_address(pair_address);
+        let pair_config = self.get_pair_config(pair_address);
+        self.check_router_pair(
+            pair_address.clone(),
+            pair_config.first_token_id,
+            pair_config.second_token_id,
+        );
+    }
+
+    fn get_farm_pair_address(&self, farm_address: &ManagedAddress) -> ManagedAddress {
+        self.require_whitelisted_farm(farm_address);
+        let pair_address = self
+            .get_farm_pair_contract_address_mapper(farm_address.clone())
+            .get();
+        self.require_sc_address(&pair_address);
+
+        pair_address
+    }
+
+    fn get_metastaking_farm_and_pair_address(
+        &self,
+        metastaking_address: &ManagedAddress,
+    ) -> (ManagedAddress, ManagedAddress) {
+        self.require_whitelisted_metastaking(metastaking_address);
+        let farm_address = self
+            .get_lp_farm_address_mapper(metastaking_address.clone())
+            .get();
+        let pair_address = self.get_farm_pair_address(&farm_address);
+
+        (farm_address, pair_address)
     }
 }

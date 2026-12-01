@@ -1,10 +1,7 @@
 multiversx_sc::imports!();
 
 use pair::pair_actions::{
-    add_liq::ProxyTrait as _,
-    common_result_types::{AddLiquidityResultType, RemoveLiquidityResultType},
-    remove_liq::ProxyTrait as _,
-    swap::ProxyTrait as _,
+    add_liq::ProxyTrait as _, common_result_types::AddLiquidityResultType, swap::ProxyTrait as _,
 };
 
 pub const SWAP_MIN_AMOUNT: u64 = 1;
@@ -23,19 +20,8 @@ pub struct PairAddLiqResult<M: ManagedTypeApi> {
     pub second_tokens_remaining: EsdtTokenPayment<M>,
 }
 
-pub struct PairRemoveLiqResult<M: ManagedTypeApi> {
-    pub first_tokens: EsdtTokenPayment<M>,
-    pub second_tokens: EsdtTokenPayment<M>,
-}
-
-pub type PairTokenPayments<M> = PairRemoveLiqResult<M>;
-
 #[multiversx_sc::module]
-pub trait PairActionsModule:
-    read_external_storage::ReadExternalStorageModule
-    + crate::configs::pairs_config::PairsConfigModule
-    + utils::UtilsModule
-{
+pub trait PairActionsModule {
     fn call_pair_swap(
         &self,
         pair_address: ManagedAddress,
@@ -85,27 +71,6 @@ pub trait PairActionsModule:
             lp_tokens,
             first_tokens_remaining,
             second_tokens_remaining,
-        }
-    }
-
-    fn call_pair_remove_liquidity(
-        &self,
-        pair_address: ManagedAddress,
-        lp_tokens: EsdtTokenPayment,
-        first_token_min_amount_out: BigUint,
-        second_token_min_amount_out: BigUint,
-    ) -> PairRemoveLiqResult<Self::Api> {
-        let raw_results: RemoveLiquidityResultType<Self::Api> = self
-            .pair_proxy(pair_address)
-            .remove_liquidity(first_token_min_amount_out, second_token_min_amount_out)
-            .with_esdt_transfer(lp_tokens)
-            .returns(ReturnsResult)
-            .sync_call();
-        let (first_tokens, second_tokens) = raw_results.into_tuple();
-
-        PairRemoveLiqResult {
-            first_tokens,
-            second_tokens,
         }
     }
 

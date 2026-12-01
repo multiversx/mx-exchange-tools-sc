@@ -6,9 +6,9 @@
 
 // Init:                                 1
 // Upgrade:                              1
-// Endpoints:                           10
+// Endpoints:                           15
 // Async Callback (empty):               1
-// Total number of exported functions:  13
+// Total number of exported functions:  18
 
 #![no_std]
 
@@ -20,16 +20,21 @@ multiversx_sc_wasm_adapter::endpoints! {
     (
         init => init
         upgrade => upgrade
+        addFarmsToWhitelist => add_farms_to_whitelist
+        removeFarmsFromWhitelist => remove_farms_from_whitelist
+        addMetastakingToWhitelist => add_metastaking_to_whitelist
+        removeMetastakingFromWhitelist => remove_metastaking_from_whitelist
+        addFarmStakingToWhitelist => add_farm_staking_to_whitelist
+        removeFarmStakingFromWhitelist => remove_farm_staking_from_whitelist
+        getFarmWhitelist => farm_whitelist
+        getMetastakingWhitelist => metastaking_whitelist
+        getFarmStakingWhitelist => farm_staking_whitelist
         createLpPosFromSingleToken => create_lp_pos_from_single_token
-        createLpPosFromTwoTokens => create_lp_pos_from_two_tokens
         createFarmPosFromSingleToken => create_farm_pos_from_single_token
         createFarmPosFromTwoTokens => create_farm_pos_from_two_tokens
         createMetastakingPosFromSingleToken => create_metastaking_pos_from_single_token
         createMetastakingPosFromTwoTokens => create_metastaking_pos_from_two_tokens
         createFarmStakingPosFromSingleToken => create_farm_staking_pos_from_single_token
-        exitMetastakingPos => exit_metastaking_pos_endpoint
-        exitFarmPos => exit_farm_pos
-        exitLpPos => exit_lp_pos
     )
 }
 

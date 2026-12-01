@@ -4,8 +4,9 @@ use crate::pair_setup::PairSetup;
 use crate::router_setup::RouterSetup;
 
 use super::metastaking_setup::setup_metastaking;
-use auto_pos_creator::AutoPosCreator;
+use auto_pos_creator::{configs::whitelists::WhitelistsModule, AutoPosCreator};
 use farm::exit_penalty::ExitPenaltyModule;
+use multiversx_sc::types::MultiValueEncoded;
 use multiversx_sc_scenario::{
     managed_address, managed_biguint, rust_biguint, testing_framework::ContractObjWrapper, DebugApi,
 };
@@ -290,6 +291,25 @@ where
                     managed_address!(pos_creator_wrapper.address_ref()), // unused
                     managed_address!(router_setup.router_wrapper.address_ref()),
                 );
+            })
+            .assert_ok();
+
+        b_mock
+            .borrow_mut()
+            .execute_tx(&owner, &pos_creator_wrapper, &rust_biguint!(0), |sc| {
+                let mut farms = MultiValueEncoded::new();
+                for farm_wrapper in farm_setup.farm_wrappers.iter() {
+                    farms.push(managed_address!(farm_wrapper.address_ref()));
+                }
+                sc.add_farms_to_whitelist(farms);
+
+                let mut metastaking = MultiValueEncoded::new();
+                metastaking.push(managed_address!(ms_wrapper.address_ref()));
+                sc.add_metastaking_to_whitelist(metastaking);
+
+                let mut farm_staking = MultiValueEncoded::new();
+                farm_staking.push(managed_address!(fs_wrapper.address_ref()));
+                sc.add_farm_staking_to_whitelist(farm_staking);
             })
             .assert_ok();
 

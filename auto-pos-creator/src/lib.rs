@@ -12,6 +12,7 @@ pub trait AutoPosCreator:
     utils::UtilsModule
     + read_external_storage::ReadExternalStorageModule
     + configs::pairs_config::PairsConfigModule
+    + configs::whitelists::WhitelistsModule
     + external_sc_interactions::pair_actions::PairActionsModule
     + external_sc_interactions::router_actions::RouterActionsModule
     + external_sc_interactions::farm_actions::FarmActionsModule
@@ -20,8 +21,6 @@ pub trait AutoPosCreator:
     + external_sc_interactions::egld_wrapper_actions::EgldWrapperActionsModule
     + multi_contract_interactions::create_pos::CreatePosModule
     + multi_contract_interactions::create_pos_endpoints::CreatePosEndpointsModule
-    + multi_contract_interactions::exit_pos::ExitPosModule
-    + multi_contract_interactions::exit_pos_endpoints::ExitPosEndpointsModule
 {
     #[init]
     fn init(&self, egld_wrapper_address: ManagedAddress, router_address: ManagedAddress) {
