@@ -794,7 +794,7 @@ fn try_create_position_wrong_address_test() {
                 );
             },
         )
-        .assert_user_error("Farm not whitelisted");
+        .assert_user_error("Address not whitelisted");
 
     // Try create metastaking position
     b_mock
@@ -824,7 +824,7 @@ fn try_create_position_wrong_address_test() {
                 );
             },
         )
-        .assert_user_error("Metastaking not whitelisted");
+        .assert_user_error("Address not whitelisted");
 }
 
 #[test]
@@ -858,7 +858,7 @@ fn whitelists_admin_test() {
             |sc| {
                 let mut addresses = MultiValueEncoded::new();
                 addresses.push(managed_address!(&farm_addr));
-                sc.add_farms_to_whitelist(addresses);
+                sc.add_to_whitelist(addresses);
             },
         )
         .assert_user_error("Address already whitelisted");
@@ -872,7 +872,7 @@ fn whitelists_admin_test() {
             |sc| {
                 let mut addresses = MultiValueEncoded::new();
                 addresses.push(managed_address!(&user_addr));
-                sc.add_farm_staking_to_whitelist(addresses);
+                sc.add_to_whitelist(addresses);
             },
         )
         .assert_user_error("Invalid SC address");
@@ -886,7 +886,7 @@ fn whitelists_admin_test() {
             |sc| {
                 let mut addresses = MultiValueEncoded::new();
                 addresses.push(managed_address!(&pair_addr));
-                sc.remove_metastaking_from_whitelist(addresses);
+                sc.remove_from_whitelist(addresses);
             },
         )
         .assert_user_error("Address not whitelisted");
@@ -900,10 +900,10 @@ fn whitelists_admin_test() {
             |sc| {
                 let mut addresses = MultiValueEncoded::new();
                 addresses.push(managed_address!(&farm_addr));
-                sc.remove_farms_from_whitelist(addresses);
+                sc.remove_from_whitelist(addresses);
 
-                assert!(!sc.farm_whitelist().contains(&managed_address!(&farm_addr)));
-                assert_eq!(sc.farm_whitelist().len(), 1);
+                assert!(!sc.whitelist().contains(&managed_address!(&farm_addr)));
+                assert_eq!(sc.whitelist().len(), 3);
             },
         )
         .assert_ok();
@@ -955,6 +955,45 @@ fn try_create_position_contract_not_whitelisted_test() {
         },
     ];
 
+    // Cross-type calls with whitelisted contracts of a different kind must fail
+    b_mock
+        .borrow_mut()
+        .execute_esdt_transfer(
+            &user_addr,
+            &pos_creator_setup.pos_creator_wrapper,
+            TOKEN_IDS[0],
+            0,
+            &rust_biguint!(user_first_token_balance),
+            |sc| {
+                let _ = sc.create_farm_pos_from_single_token(
+                    managed_address!(&fs_addr),
+                    1u32.into(),
+                    1u32.into(),
+                    MultiValueEncoded::new(),
+                );
+            },
+        )
+        .assert_user_error("storage decode error (key: pair_contract_address): bad array length");
+
+    b_mock
+        .borrow_mut()
+        .execute_esdt_transfer(
+            &user_addr,
+            &pos_creator_setup.pos_creator_wrapper,
+            TOKEN_IDS[0],
+            0,
+            &rust_biguint!(user_first_token_balance),
+            |sc| {
+                let _ = sc.create_metastaking_pos_from_single_token(
+                    managed_address!(&farm_addr),
+                    1u32.into(),
+                    1u32.into(),
+                    MultiValueEncoded::new(),
+                );
+            },
+        )
+        .assert_user_error("storage decode error (key: lpFarmAddress): bad array length");
+
     // Remove only underlying LP farm first: metastaking should also reject
     b_mock
         .borrow_mut()
@@ -963,9 +1002,9 @@ fn try_create_position_contract_not_whitelisted_test() {
             &pos_creator_setup.pos_creator_wrapper,
             &rust_biguint!(0),
             |sc| {
-                let mut farms = MultiValueEncoded::new();
-                farms.push(managed_address!(&farm_addr));
-                sc.remove_farms_from_whitelist(farms);
+                let mut addresses = MultiValueEncoded::new();
+                addresses.push(managed_address!(&farm_addr));
+                sc.remove_from_whitelist(addresses);
             },
         )
         .assert_ok();
@@ -987,7 +1026,7 @@ fn try_create_position_contract_not_whitelisted_test() {
                 );
             },
         )
-        .assert_user_error("Farm not whitelisted");
+        .assert_user_error("Address not whitelisted");
 
     b_mock
         .borrow_mut()
@@ -996,13 +1035,10 @@ fn try_create_position_contract_not_whitelisted_test() {
             &pos_creator_setup.pos_creator_wrapper,
             &rust_biguint!(0),
             |sc| {
-                let mut metastaking = MultiValueEncoded::new();
-                metastaking.push(managed_address!(&ms_addr));
-                sc.remove_metastaking_from_whitelist(metastaking);
-
-                let mut farm_staking = MultiValueEncoded::new();
-                farm_staking.push(managed_address!(&fs_addr));
-                sc.remove_farm_staking_from_whitelist(farm_staking);
+                let mut addresses = MultiValueEncoded::new();
+                addresses.push(managed_address!(&ms_addr));
+                addresses.push(managed_address!(&fs_addr));
+                sc.remove_from_whitelist(addresses);
             },
         )
         .assert_ok();
@@ -1024,7 +1060,7 @@ fn try_create_position_contract_not_whitelisted_test() {
                 );
             },
         )
-        .assert_user_error("Farm not whitelisted");
+        .assert_user_error("Address not whitelisted");
 
     b_mock
         .borrow_mut()
@@ -1040,7 +1076,7 @@ fn try_create_position_contract_not_whitelisted_test() {
                 );
             },
         )
-        .assert_user_error("Farm not whitelisted");
+        .assert_user_error("Address not whitelisted");
 
     b_mock
         .borrow_mut()
@@ -1059,7 +1095,7 @@ fn try_create_position_contract_not_whitelisted_test() {
                 );
             },
         )
-        .assert_user_error("Metastaking not whitelisted");
+        .assert_user_error("Address not whitelisted");
 
     b_mock
         .borrow_mut()
@@ -1075,7 +1111,7 @@ fn try_create_position_contract_not_whitelisted_test() {
                 );
             },
         )
-        .assert_user_error("Metastaking not whitelisted");
+        .assert_user_error("Address not whitelisted");
 
     b_mock
         .borrow_mut()
@@ -1093,7 +1129,7 @@ fn try_create_position_contract_not_whitelisted_test() {
                 );
             },
         )
-        .assert_user_error("Farm staking not whitelisted");
+        .assert_user_error("Address not whitelisted");
 }
 
 #[test]

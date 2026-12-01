@@ -297,19 +297,13 @@ where
         b_mock
             .borrow_mut()
             .execute_tx(&owner, &pos_creator_wrapper, &rust_biguint!(0), |sc| {
-                let mut farms = MultiValueEncoded::new();
+                let mut addresses = MultiValueEncoded::new();
                 for farm_wrapper in farm_setup.farm_wrappers.iter() {
-                    farms.push(managed_address!(farm_wrapper.address_ref()));
+                    addresses.push(managed_address!(farm_wrapper.address_ref()));
                 }
-                sc.add_farms_to_whitelist(farms);
-
-                let mut metastaking = MultiValueEncoded::new();
-                metastaking.push(managed_address!(ms_wrapper.address_ref()));
-                sc.add_metastaking_to_whitelist(metastaking);
-
-                let mut farm_staking = MultiValueEncoded::new();
-                farm_staking.push(managed_address!(fs_wrapper.address_ref()));
-                sc.add_farm_staking_to_whitelist(farm_staking);
+                addresses.push(managed_address!(ms_wrapper.address_ref()));
+                addresses.push(managed_address!(fs_wrapper.address_ref()));
+                sc.add_to_whitelist(addresses);
             })
             .assert_ok();
 

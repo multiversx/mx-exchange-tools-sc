@@ -196,7 +196,7 @@ pub trait CreatePosEndpointsModule:
     ) -> PaymentsVec<Self::Api> {
         let caller = self.blockchain().get_caller();
 
-        self.require_whitelisted_farm_staking(&farm_staking_address);
+        self.require_whitelisted(&farm_staking_address);
         let (first_payment, additional_payments) = self.split_first_payment();
 
         let token_payment = self.process_payment(first_payment, swap_operations);
@@ -227,7 +227,7 @@ pub trait CreatePosEndpointsModule:
     }
 
     fn get_farm_pair_address(&self, farm_address: &ManagedAddress) -> ManagedAddress {
-        self.require_whitelisted_farm(farm_address);
+        self.require_whitelisted(farm_address);
         let pair_address = self
             .get_farm_pair_contract_address_mapper(farm_address.clone())
             .get();
@@ -240,7 +240,7 @@ pub trait CreatePosEndpointsModule:
         &self,
         metastaking_address: &ManagedAddress,
     ) -> (ManagedAddress, ManagedAddress) {
-        self.require_whitelisted_metastaking(metastaking_address);
+        self.require_whitelisted(metastaking_address);
         let farm_address = self
             .get_lp_farm_address_mapper(metastaking_address.clone())
             .get();
