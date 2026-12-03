@@ -231,7 +231,7 @@ pub trait CreatePosEndpointsModule:
         let pair_address = self
             .get_farm_pair_contract_address_mapper(farm_address.clone())
             .get();
-        self.require_sc_address(&pair_address);
+        self.require_router_pair(&pair_address);
 
         pair_address
     }
