@@ -5,7 +5,7 @@ use farm::EnterFarmResultType;
 use farm_staking::stake_farm::ProxyTrait as OtherProxyTrait;
 
 #[multiversx_sc::module]
-pub trait FarmStakingActionsModule: read_external_storage::ReadExternalStorageModule {
+pub trait FarmStakingActionsModule {
     fn call_farm_staking_stake(
         &self,
         sc_address: ManagedAddress,
@@ -19,16 +19,6 @@ pub trait FarmStakingActionsModule: read_external_storage::ReadExternalStorageMo
             .sync_call()
     }
 
-    fn get_farm_staking_farming_token_id(&self, sc_address: ManagedAddress) -> TokenIdentifier {
-        self.get_farming_token_id_mapper(sc_address).get()
-    }
-
     #[proxy]
     fn farm_staking_proxy(&self, sc_address: ManagedAddress) -> farm_staking::Proxy<Self::Api>;
-
-    #[storage_mapper("farmStakingAddressForToken")]
-    fn farm_staking_address_for_token(
-        &self,
-        token_id: &TokenIdentifier,
-    ) -> SingleValueMapper<ManagedAddress>;
 }
